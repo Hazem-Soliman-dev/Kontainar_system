@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  hadoola-app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: hadoola-app
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    environment:
+      - DB_HOST=hadoola-db
+      - DB_USER=hadoola
+      - DB_PASSWORD=hadoola_secret
+      - DB_NAME=hadoola_store_db
+      - ERP_BASE_URL=http://host.docker.internal:8000/api
+      - ERP_TENANT_ID=hadoola
+      - ERP_API_TOKEN=change_me_in_prod
+      - WEBHOOK_SECRET=change_me_in_prod
+    depends_on:
+      - hadoola-db
+    networks:
+      - hadoola-net
+
+  hadoola-db:
+    image: mysql:8.0
+    container_name: hadoola-db
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root_secret
+      MYSQL_DATABASE: hadoola_store_db
+      MYSQL_USER: hadoola
+      MYSQL_PASSWORD: hadoola_secret
+    volumes:
+      - hadoola-db-data:/var/lib/mysql
+      - ./data/schema.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - hadoola-net
+
+networks:
+  hadoola-net:
+    driver: bridge
+
+volumes:
+  hadoola-db-data:

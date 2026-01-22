@@ -1,0 +1,121 @@
+{
+  "home": "Home",
+  "shop": "Shop",
+  "pages": "Pages",
+  "blog": "Blog",
+  "buy_now": "Buy Now",
+  "search": "Search",
+  "account": "Account",
+  "wishlist": "Wishlist",
+  "cart": "Cart",
+  "compare": "Compare",
+  "all_categories": "All Categories",
+  "best_seller": "Best Seller",
+  "new_arrivals": "New Arrivals",
+  "on_sale": "On Sale",
+  "shop_now": "Shop Now",
+  "subscribe": "Subscribe",
+  "follow_us": "Follow Us",
+  "quick_view": "Quick View",
+  "quick_add": "Quick Add",
+  "add_to_cart": "Add to Cart",
+  "add_to_wishlist": "Add to Wishlist",
+  "add_to_compare": "Add to Compare",
+  "view_cart": "View Cart",
+  "checkout": "Checkout",
+  "login": "Login",
+  "register": "Register",
+  "logout": "Logout",
+  "my_account": "My Account",
+  "language": "Language",
+  "english": "English",
+  "arabic": "Arabic",
+  "topbar": {
+    "spring_sale": "Spring Fashion Sale",
+    "summer_sale": "Summer sale discount off 70%",
+    "wardrobe_refresh": "Time to refresh your wardrobe.",
+    "shop_now": "Shop now"
+  },
+  "hero": {
+    "slides": {
+      "0": {
+        "heading": "Elegance",
+        "description": "From casual to formal, we've got you covered",
+        "button": "Shop collection"
+      },
+      "1": {
+        "heading": "Boutique",
+        "description": "From casual to formal, we've got you covered",
+        "button": "Shop collection"
+      },
+      "2": {
+        "heading": "Luxury",
+        "description": "From casual to formal, we've got you covered",
+        "button": "Shop collection"
+      }
+    }
+  },
+  "categories": {
+    "shop_all": "Shop all"
+  },
+  "products": {
+    "title": "Kontainar's Favorites",
+    "subtitle": "Beautifully Functional. Purposefully Designed. Consciously Crafted."
+  },
+  "testimonials": {
+    "title": "Happy Clients",
+    "subtitle": "Hear what they say about us"
+  },
+  "brands": {
+    "title": "Our Brands"
+  },
+  "shopgram": {
+    "title": "Shop Gram",
+    "subtitle": "Inspire and let yourself be inspired, from one unique fashion to another."
+  },
+  "features": {
+    "free_shipping": {
+      "title": "Free Shipping",
+      "description": "Free shipping over order $120"
+    },
+    "flexible_payment": {
+      "title": "Flexible Payment",
+      "description": "Pay with Multiple Credit Cards"
+    },
+    "day_returns": {
+      "title": "14 Day Returns",
+      "description": "Within 30 days for an exchange"
+    },
+    "support": {
+      "title": "Premium Support",
+      "description": "Outstanding premium support"
+    }
+  },
+  "footer": {
+    "address": "Address: 1234 Fashion Street, Suite 567, <br /> New York, NY 10001",
+    "email": "Email:",
+    "phone": "Phone:",
+    "get_direction": "Get direction",
+    "help": "Help",
+    "about_us": "About us",
+    "sign_up": "Sign Up for Email",
+    "sign_up_desc": "Sign up to get first dibs on new arrivals, sales, exclusive content, events and more!",
+    "subscribe": "Subscribe",
+    "rights_reserved": "© {{year}} Kontainar Store. All Rights Reserved",
+    "links": {
+      "Privacy Policy": "Privacy Policy",
+      "Returns + Exchanges": "Returns + Exchanges",
+      "Shipping": "Shipping",
+      "Terms & Conditions": "Terms & Conditions",
+      "FAQ's": "FAQ's",
+      "Compare": "Compare",
+      "My Wishlist": "My Wishlist",
+      "Our Story": "Our Story",
+      "Visit Our Store": "Visit Our Store",
+      "Contact Us": "Contact Us",
+      "About Us": "About Us",
+      "Account": "Account"
+    }
+  }
+}
+

@@ -1,0 +1,39 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+    public function up(): void
+    {
+        Schema::create('sub_stores', function (Blueprint $table) {
+            $table->id();
+            $table->string('name');
+            $table->string('name_en')->nullable();
+            $table->string('code')->unique();
+            $table->text('description')->nullable();
+            $table->text('description_en')->nullable();
+            $table->enum('status', ['active', 'inactive', 'pending', 'suspended'])->default('pending');
+            $table->json('settings')->nullable(); // Store settings
+            $table->timestamps();
+            $table->softDeletes();
+
+            // Indexes
+            $table->index('code');
+            $table->index('status');
+        });
+    }
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('sub_stores');
+    }
+};

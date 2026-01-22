@@ -1,0 +1,13 @@
+# *
+User-agent: *
+Allow: /
+
+# *
+User-agent: *
+Disallow: /api/
+
+# Host
+Host: https://tajirjomlahub.com
+
+# Sitemaps
+Sitemap: https://tajirjomlahub.com/sitemap.xml

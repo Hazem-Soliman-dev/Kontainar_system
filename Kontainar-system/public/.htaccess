@@ -1,0 +1,22 @@
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    # ====================================================
+    # 1. قاعدة الـ API (لازم تكون هي الأولي - فوق خالص)
+    # ====================================================
+    # أي رابط يبدأ بكلمة api، ابعته لملف api-proxy.php ووقف التنفيذ [L]
+	
+	RewriteRule .* - [E=HTTP_AUTHORIZATION:%{HTTP:Authorization}]
+    RewriteRule api/(.*)$ api-proxy.php [QSA,L]
+
+    # ====================================================
+    # 2. قواعد الفرونت إند (React)
+    # ====================================================
+    # لو الملف المطلوب مش موجود كملف حقيقي
+    RewriteCond %{REQUEST_FILENAME} !-f
+    # ولا موجود كفولدر حقيقي
+    RewriteCond %{REQUEST_FILENAME} !-d
+    # حول المستخدم للصفحة الرئيسية (عشان الفرونت إند يشتغل)
+    RewriteRule ^ index.html [L]
+</IfModule>

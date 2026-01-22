@@ -1,0 +1,1279 @@
+import React, { useState, useEffect } from 'react';
+import {
+  Box,
+  Typography,
+  Paper,
+  Grid,
+  Card,
+  CardContent,
+  TextField,
+  Button,
+  Breadcrumbs,
+  Link,
+  Divider,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
+  Chip,
+  Tooltip,
+  Snackbar,
+  Alert,
+  Switch,
+  FormControlLabel,
+  Accordion,
+  AccordionSummary,
+  AccordionDetails,
+  Stack,
+  Avatar,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Table,
+  TableHead,
+  TableBody,
+  TableRow,
+  TableCell,
+  TablePagination,
+  IconButton,
+  Checkbox,
+  LinearProgress,
+  Skeleton,
+} from '@mui/material';
+import {
+  Home as HomeIcon,
+  NavigateNext as NavigateNextIcon,
+  Save as SaveIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  Add as AddIcon,
+  ExpandMore as ExpandMoreIcon,
+  Refresh as RefreshIcon,
+  Schedule as ScheduleIcon,
+  CheckCircle as CheckCircleIcon,
+  Warning as WarningIcon,
+  TrendingUp as TrendingUpIcon,
+  AttachMoney as AttachMoneyIcon,
+  Inventory as InventoryIcon,
+  Visibility as ViewIcon,
+  Search as SearchIcon,
+} from '@mui/icons-material';
+import replenishmentAPI from '../../../../api/system/replenishment';
+import warehousesAPI from '../../../../api/system/warehouses';
+
+const Replenishment = () => {
+  const [loading, setLoading] = useState(false);
+  const [openDialog, setOpenDialog] = useState(false);
+  const [openViewDialog, setOpenViewDialog] = useState(false);
+  const [openDeleteDialog, setOpenDeleteDialog] = useState(false);
+  const [snackbar, setSnackbar] = useState({ open: false, message: '', severity: 'success' });
+  const [page, setPage] = useState(0);
+  const [rowsPerPage, setRowsPerPage] = useState(10);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sourceFilter, setSourceFilter] = useState('all');
+  const [selectedItems, setSelectedItems] = useState([]);
+  const [sortBy, setSortBy] = useState('createdAt');
+  const [sortOrder, setSortOrder] = useState('desc');
+  const [selectedReplenishment, setSelectedReplenishment] = useState(null);
+  const [replenishmentData, setReplenishmentData] = useState([]);
+  const [warehouses, setWarehouses] = useState([]);
+  const [formData, setFormData] = useState({
+    warehouseId: '',
+    sourceId: '',
+    status: 'pending',
+    priority: 'medium',
+    description: '',
+    estimatedCost: 0,
+    items: [],
+  });
+
+  // Fetch warehouses and replenishments on mount
+  useEffect(() => {
+    fetchWarehouses();
+    fetchReplenishments();
+  }, []);
+
+  const fetchWarehouses = async () => {
+    try {
+      const response = await warehousesAPI.getActive();
+      setWarehouses(response.data || response || []);
+    } catch (err) {
+      console.error('Error fetching warehouses:', err);
+    }
+  };
+
+  const fetchReplenishments = async () => {
+    setLoading(true);
+    try {
+      const params = {};
+      if (searchTerm) params.search = searchTerm;
+      if (statusFilter !== 'all') params.status = statusFilter;
+      if (sourceFilter !== 'all') params.sourceId = sourceFilter;
+      
+      const response = await replenishmentAPI.getAll(params);
+      setReplenishmentData(response.data || response || []);
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: err.message || 'حدث خطأ في تحميل إعادة التموين',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Refetch when filters change
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      fetchReplenishments();
+    }, 500);
+    return () => clearTimeout(timeoutId);
+  }, [searchTerm, statusFilter, sourceFilter]);
+
+  // بيانات وهمية شاملة لإعادة التموين (removed - now using API)
+  const mockReplenishmentData = [
+    {
+      id: 1,
+      replenishmentNumber: 'REP-001',
+      title: 'إعادة تموين الإلكترونيات',
+      status: 'مكتمل',
+      priority: 'عالي',
+      source: 'مورد الإلكترونيات',
+      warehouse: 'المستودع الرئيسي',
+      items: 15,
+      totalCost: 25000.0,
+      createdBy: 'أحمد محمد',
+      createdAt: '2024-01-15',
+      completedAt: '2024-01-16',
+      description: 'إعادة تموين منتجات إلكترونية',
+      notes: 'تم التموين بنجاح',
+      itemsList: [
+        { name: 'سماعات لاسلكية', qty: 50, cost: 2500.0 },
+        { name: 'ساعات ذكية', qty: 30, cost: 7500.0 },
+        { name: 'لوحات مفاتيح', qty: 100, cost: 5000.0 },
+      ],
+    },
+    {
+      id: 2,
+      replenishmentNumber: 'REP-002',
+      title: 'إعادة تموين الأجهزة المنزلية',
+      status: 'قيد التقدم',
+      priority: 'متوسط',
+      source: 'مورد الأجهزة المنزلية',
+      warehouse: 'مستودع الأجهزة',
+      items: 8,
+      totalCost: 15000.0,
+      createdBy: 'فاطمة علي',
+      createdAt: '2024-01-14',
+      completedAt: null,
+      description: 'إعادة تموين أجهزة منزلية',
+      notes: 'التموين قيد التنفيذ',
+      itemsList: [
+        { name: 'ماكينات قهوة', qty: 20, cost: 8000.0 },
+        { name: 'خلاطات', qty: 30, cost: 7000.0 },
+      ],
+    },
+    {
+      id: 3,
+      replenishmentNumber: 'REP-003',
+      title: 'إعادة تموين الملابس',
+      status: 'في الانتظار',
+      priority: 'منخفض',
+      source: 'مورد الملابس',
+      warehouse: 'مستودع الملابس',
+      items: 25,
+      totalCost: 8000.0,
+      createdBy: 'محمد عبدالله',
+      createdAt: '2024-01-13',
+      completedAt: null,
+      description: 'إعادة تموين ملابس موسمية',
+      notes: 'في انتظار الموافقة',
+      itemsList: [
+        { name: 'قمصان رجالية', qty: 100, cost: 3000.0 },
+        { name: 'فساتين نسائية', qty: 80, cost: 5000.0 },
+      ],
+    },
+    {
+      id: 4,
+      replenishmentNumber: 'REP-004',
+      title: 'إعادة تموين الكتب',
+      status: 'ملغي',
+      priority: 'متوسط',
+      source: 'مورد الكتب',
+      warehouse: 'مستودع الكتب',
+      items: 5,
+      totalCost: 3000.0,
+      createdBy: 'نورا السعيد',
+      createdAt: '2024-01-12',
+      completedAt: null,
+      description: 'إعادة تموين كتب تعليمية',
+      notes: 'تم إلغاء التموين',
+      itemsList: [{ name: 'كتب تعليمية', qty: 50, cost: 3000.0 }],
+    },
+    {
+      id: 5,
+      replenishmentNumber: 'REP-005',
+      title: 'إعادة تموين الألعاب',
+      status: 'مكتمل',
+      priority: 'عالي',
+      source: 'مورد الألعاب',
+      warehouse: 'مستودع الألعاب',
+      items: 12,
+      totalCost: 12000.0,
+      createdBy: 'خالد أحمد',
+      createdAt: '2024-01-11',
+      completedAt: '2024-01-12',
+      description: 'إعادة تموين ألعاب أطفال',
+      notes: 'تم التموين بنجاح',
+      itemsList: [
+        { name: 'ألعاب تعليمية', qty: 40, cost: 6000.0 },
+        { name: 'دمى', qty: 60, cost: 6000.0 },
+      ],
+    },
+  ];
+
+  const statuses = ['pending', 'in-progress', 'completed', 'cancelled'];
+  const statusLabels = {
+    pending: 'في الانتظار',
+    'in-progress': 'قيد التقدم',
+    completed: 'مكتمل',
+    cancelled: 'ملغي',
+  };
+  const priorities = ['high', 'medium', 'low'];
+  const priorityLabels = { high: 'عالي', medium: 'متوسط', low: 'منخفض' };
+
+  const [sections, setSections] = useState([
+    {
+      id: 1,
+      title: 'عملية إعادة التموين',
+      content: 'إدارة إعادة تموين وإعادة تخزين المخزون مع التتبع التفصيلي والتحليلات المتقدمة.',
+      isExpanded: true,
+    },
+    {
+      id: 2,
+      title: 'قواعد إعادة التموين',
+      content: 'تكوين قواعد وسياسات إعادة التموين مع التنبيهات التلقائية والموافقات.',
+      isExpanded: false,
+    },
+    {
+      id: 3,
+      title: 'تتبع إعادة التموين',
+      content: 'تتبع تقدم وحالة إعادة التموين مع التقارير التفصيلية والتحليلات.',
+      isExpanded: false,
+    },
+    {
+      id: 4,
+      title: 'تحليلات إعادة التموين',
+      content: 'عرض أداء وتحليلات إعادة التموين مع الرسوم البيانية والتقارير.',
+      isExpanded: false,
+    },
+  ]);
+
+  const handleSave = async () => {
+    setLoading(true);
+    try {
+      if (selectedReplenishment) {
+        await replenishmentAPI.update(selectedReplenishment.id, formData);
+        setSnackbar({
+          open: true,
+          message: 'تم تحديث التموين بنجاح',
+          severity: 'success',
+        });
+      } else {
+        await replenishmentAPI.create(formData);
+        setSnackbar({
+          open: true,
+          message: 'تم إضافة التموين بنجاح',
+          severity: 'success',
+        });
+      }
+      setOpenDialog(false);
+      setSelectedReplenishment(null);
+      setFormData({
+        warehouseId: '',
+        sourceId: '',
+        status: 'pending',
+        priority: 'medium',
+        description: '',
+        estimatedCost: 0,
+        items: [],
+      });
+      fetchReplenishments();
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: err.message || 'حدث خطأ في حفظ التموين',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAddSection = () => {
+    const newSection = {
+      id: sections.length + 1,
+      title: 'قسم جديد',
+      content: '',
+      isExpanded: false,
+    };
+    setSections([...sections, newSection]);
+  };
+
+  const handleDeleteSection = (id) => {
+    setSections(sections.filter((section) => section.id !== id));
+  };
+
+  const handleSectionChange = (id, field, value) => {
+    setSections(
+      sections.map((section) => (section.id === id ? { ...section, [field]: value } : section)),
+    );
+  };
+
+  const handleToggleExpanded = (id) => {
+    setSections(
+      sections.map((section) =>
+        section.id === id ? { ...section, isExpanded: !section.isExpanded } : section,
+      ),
+    );
+  };
+
+  const handleRefresh = () => {
+    fetchReplenishments();
+  };
+
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  };
+
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  };
+
+  const handleSelectAll = (event) => {
+    if (event.target.checked) {
+      setSelectedItems(filteredData.map((item) => item.id));
+    } else {
+      setSelectedItems([]);
+    }
+  };
+
+  const handleSelectItem = (itemId) => {
+    setSelectedItems((prev) =>
+      prev.includes(itemId) ? prev.filter((id) => id !== itemId) : [...prev, itemId],
+    );
+  };
+
+  const handleBulkAction = (action) => {
+    setSnackbar({
+      open: true,
+      message: `تم ${action} لـ ${selectedItems.length} تموين`,
+      severity: 'success',
+    });
+    setSelectedItems([]);
+  };
+
+  const handleView = (replenishment) => {
+    setSelectedReplenishment(replenishment);
+    setOpenViewDialog(true);
+  };
+
+  const handleEdit = (replenishment) => {
+    setSelectedReplenishment(replenishment);
+    setFormData({
+      warehouseId: replenishment.warehouseId || '',
+      sourceId: replenishment.sourceId || '',
+      status: replenishment.status || 'pending',
+      priority: replenishment.priority || 'medium',
+      description: replenishment.description || '',
+      estimatedCost: replenishment.estimatedCost || 0,
+      items: replenishment.items || [],
+    });
+    setOpenDialog(true);
+  };
+
+  const handleDelete = (replenishment) => {
+    setSelectedReplenishment(replenishment);
+    setOpenDeleteDialog(true);
+  };
+
+  const handleDeleteConfirm = async () => {
+    setLoading(true);
+    try {
+      await replenishmentAPI.delete(selectedReplenishment.id);
+      setSnackbar({ open: true, message: 'تم حذف التموين بنجاح', severity: 'success' });
+      setOpenDeleteDialog(false);
+      setSelectedReplenishment(null);
+      fetchReplenishments();
+    } catch (err) {
+      setSnackbar({
+        open: true,
+        message: err.message || 'حدث خطأ في حذف التموين',
+        severity: 'error',
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusColor = (status) => {
+    switch (status) {
+      case 'completed':
+        return 'success';
+      case 'in-progress':
+        return 'warning';
+      case 'pending':
+        return 'info';
+      case 'cancelled':
+        return 'error';
+      default:
+        return 'default';
+    }
+  };
+
+  const getPriorityColor = (priority) => {
+    switch (priority) {
+      case 'high':
+        return 'error';
+      case 'medium':
+        return 'warning';
+      case 'low':
+        return 'success';
+      default:
+        return 'default';
+    }
+  };
+
+  const filteredData = replenishmentData.filter((item) => {
+    const matchesSearch =
+      item.replenishmentNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.source.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      item.createdBy.toLowerCase().includes(searchTerm.toLowerCase());
+    const matchesStatus =
+      statusFilter === 'all' || item.status.toLowerCase() === statusFilter.toLowerCase();
+    const matchesSource = sourceFilter === 'all' || item.source === sourceFilter;
+    return matchesSearch && matchesStatus && matchesSource;
+  });
+
+  const sortedData = [...filteredData].sort((a, b) => {
+    let aValue = a[sortBy];
+    let bValue = b[sortBy];
+
+    if (typeof aValue === 'string') {
+      aValue = aValue.toLowerCase();
+      bValue = bValue.toLowerCase();
+    }
+
+    if (sortOrder === 'asc') {
+      return aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+    } else {
+      return aValue > bValue ? -1 : aValue < bValue ? 1 : 0;
+    }
+  });
+
+  return (
+    <Box
+      sx={{ p: 3 }}
+      role="main"
+      aria-label="إدارة إعادة التموين"
+      aria-hidden="false"
+      tabIndex={0}
+    >
+      {/* Header */}
+      <Box sx={{ mb: 4 }}>
+        <Box
+          sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', mb: 3 }}
+        >
+          <Box>
+            <Typography variant="h4" gutterBottom sx={{ fontWeight: 600, color: 'primary.main' }}>
+              إدارة إعادة التموين
+            </Typography>
+            <Typography variant="body1" sx={{ mb: 2, color: 'text.secondary' }}>
+              أتمتة عمليات إعادة تموين وإعادة تخزين المخزون مع التتبع التفصيلي والتحليلات المتقدمة
+            </Typography>
+            <Breadcrumbs
+              separator={<NavigateNextIcon fontSize="small" />}
+              sx={{ mt: 1 }}
+              aria-label="مسار التنقل"
+            >
+              <Link
+                color="inherit"
+                href="/system"
+                sx={{ display: 'flex', alignItems: 'center' }}
+                aria-label="الذهاب إلى لوحة التحكم"
+              >
+                <HomeIcon sx={{ mr: 0.5 }} fontSize="inherit" />
+                لوحة التحكم
+              </Link>
+              <Link color="inherit" href="/system/operations" aria-label="الذهاب إلى العمليات">
+                العمليات
+              </Link>
+              <Typography color="text.primary">إعادة التموين</Typography>
+            </Breadcrumbs>
+          </Box>
+
+          <Stack direction="row" spacing={2}>
+            <Button
+              variant="outlined"
+              startIcon={<RefreshIcon />}
+              onClick={handleRefresh}
+              disabled={loading}
+              aria-label="تحديث البيانات"
+              aria-hidden="false"
+              tabIndex={0}
+            >
+              {loading ? 'جاري التحديث...' : 'تحديث'}
+            </Button>
+            <Button
+              variant="contained"
+              startIcon={<AddIcon />}
+              onClick={() => {
+                setSelectedReplenishment(null);
+                setFormData({
+                  warehouseId: '',
+                  sourceId: '',
+                  status: 'pending',
+                  priority: 'medium',
+                  description: '',
+                  estimatedCost: 0,
+                  items: [],
+                });
+                setOpenDialog(true);
+              }}
+              aria-label="إضافة تموين جديد"
+              aria-hidden="false"
+              tabIndex={0}
+            >
+              إضافة تموين
+            </Button>
+          </Stack>
+        </Box>
+
+        {/* Enhanced Stats Cards */}
+        <Grid container spacing={3} sx={{ mb: 3 }}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Card
+              sx={{
+                p: 3,
+                textAlign: 'center',
+                background:
+                  'linear-gradient(135deg, rgba(25, 118, 210, 0.1) 0%, rgba(25, 118, 210, 0.05) 100%)',
+                border: '1px solid rgba(25, 118, 210, 0.2)',
+                borderRadius: 3,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: '0 8px 25px rgba(25, 118, 210, 0.15)',
+                },
+              }}
+            >
+              <CardContent sx={{ p: 0 }}>
+                <Box
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}
+                >
+                  <Avatar sx={{ bgcolor: 'primary.main', width: 48, height: 48, mr: 2 }}>
+                    <RefreshIcon />
+                  </Avatar>
+                </Box>
+                <Typography variant="h3" sx={{ fontWeight: 700, color: 'primary.main', mb: 1 }}>
+                  {replenishmentData.length}
+                </Typography>
+                <Typography variant="body1" sx={{ fontWeight: 500, color: 'text.secondary' }}>
+                  إجمالي عمليات إعادة التموين
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Card
+              sx={{
+                p: 3,
+                textAlign: 'center',
+                background:
+                  'linear-gradient(135deg, rgba(46, 125, 50, 0.1) 0%, rgba(46, 125, 50, 0.05) 100%)',
+                border: '1px solid rgba(46, 125, 50, 0.2)',
+                borderRadius: 3,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: '0 8px 25px rgba(46, 125, 50, 0.15)',
+                },
+              }}
+            >
+              <CardContent sx={{ p: 0 }}>
+                <Box
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}
+                >
+                  <Avatar sx={{ bgcolor: 'success.main', width: 48, height: 48, mr: 2 }}>
+                    <CheckCircleIcon />
+                  </Avatar>
+                </Box>
+                <Typography variant="h3" sx={{ fontWeight: 700, color: 'success.main', mb: 1 }}>
+                  {replenishmentData.filter((item) => item.status === 'completed').length}
+                </Typography>
+                <Typography variant="body1" sx={{ fontWeight: 500, color: 'text.secondary' }}>
+                  مكتمل
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Card
+              sx={{
+                p: 3,
+                textAlign: 'center',
+                background:
+                  'linear-gradient(135deg, rgba(255, 152, 0, 0.1) 0%, rgba(255, 152, 0, 0.05) 100%)',
+                border: '1px solid rgba(255, 152, 0, 0.2)',
+                borderRadius: 3,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: '0 8px 25px rgba(255, 152, 0, 0.15)',
+                },
+              }}
+            >
+              <CardContent sx={{ p: 0 }}>
+                <Box
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}
+                >
+                  <Avatar sx={{ bgcolor: 'warning.main', width: 48, height: 48, mr: 2 }}>
+                    <ScheduleIcon />
+                  </Avatar>
+                </Box>
+                <Typography variant="h3" sx={{ fontWeight: 700, color: 'warning.main', mb: 1 }}>
+                  {replenishmentData.filter((item) => item.status === 'in-progress').length}
+                </Typography>
+                <Typography variant="body1" sx={{ fontWeight: 500, color: 'text.secondary' }}>
+                  قيد التقدم
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}>
+            <Card
+              sx={{
+                p: 3,
+                textAlign: 'center',
+                background:
+                  'linear-gradient(135deg, rgba(156, 39, 176, 0.1) 0%, rgba(156, 39, 176, 0.05) 100%)',
+                border: '1px solid rgba(156, 39, 176, 0.2)',
+                borderRadius: 3,
+                transition: 'all 0.3s ease',
+                '&:hover': {
+                  transform: 'translateY(-4px)',
+                  boxShadow: '0 8px 25px rgba(156, 39, 176, 0.15)',
+                },
+              }}
+            >
+              <CardContent sx={{ p: 0 }}>
+                <Box
+                  sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', mb: 2 }}
+                >
+                  <Avatar sx={{ bgcolor: 'secondary.main', width: 48, height: 48, mr: 2 }}>
+                    <InventoryIcon />
+                  </Avatar>
+                </Box>
+                <Typography variant="h3" sx={{ fontWeight: 700, color: 'secondary.main', mb: 1 }}>
+                  {replenishmentData.filter((item) => item.status === 'pending').length}
+                </Typography>
+                <Typography variant="body1" sx={{ fontWeight: 500, color: 'text.secondary' }}>
+                  في الانتظار
+                </Typography>
+              </CardContent>
+            </Card>
+          </Grid>
+        </Grid>
+      </Box>
+
+      {/* Filters */}
+      <Paper sx={{ p: 2, mb: 3 }} aria-hidden="false">
+        <Grid container spacing={2} alignItems="center">
+          <Grid size={{ xs: 12, md: 3 }}>
+            <TextField
+              fullWidth
+              label="البحث في إعادة التموين"
+              size="small"
+              placeholder="البحث في إعادة التموين..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              InputProps={{
+                startAdornment: <SearchIcon sx={{ mr: 1, color: 'text.secondary' }} />,
+              }}
+              aria-label="البحث في إعادة التموين"
+            />
+          </Grid>
+          <Grid size={{ xs: 12, md: 2 }}>
+            <FormControl fullWidth size="small">
+              <InputLabel>الحالة</InputLabel>
+              <Select
+                value={statusFilter}
+                label="الحالة"
+                onChange={(e) => setStatusFilter(e.target.value)}
+                aria-label="فلتر الحالة"
+              >
+                <MenuItem value="all">الكل</MenuItem>
+                <MenuItem value="pending">في الانتظار</MenuItem>
+                <MenuItem value="in-progress">قيد التقدم</MenuItem>
+                <MenuItem value="completed">مكتمل</MenuItem>
+                <MenuItem value="cancelled">ملغي</MenuItem>
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid size={{ xs: 12, md: 2 }}>
+            <FormControl fullWidth size="small">
+              <InputLabel>المصدر</InputLabel>
+              <Select
+                value={sourceFilter}
+                label="المصدر"
+                onChange={(e) => setSourceFilter(e.target.value)}
+                aria-label="فلتر المصدر"
+              >
+                <MenuItem value="all">جميع المصادر</MenuItem>
+                {/* Sources will be loaded from API */}
+              </Select>
+            </FormControl>
+          </Grid>
+          <Grid size={{ xs: 12, md: 2 }}>
+            <Button
+              variant="outlined"
+              size="small"
+              fullWidth
+              onClick={() => {
+                setSearchTerm('');
+                setStatusFilter('all');
+                setSourceFilter('all');
+              }}
+              aria-label="إعادة تعيين الفلاتر"
+              aria-hidden="false"
+              tabIndex={0}
+            >
+              إعادة تعيين الفلاتر
+            </Button>
+          </Grid>
+          <Grid size={{ xs: 12, md: 3 }}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button
+                variant="contained"
+                startIcon={<SaveIcon />}
+                onClick={handleSave}
+                disabled={loading}
+                size="small"
+                aria-label="حفظ إعادة التموين"
+                aria-hidden="false"
+                tabIndex={0}
+              >
+                حفظ إعادة التموين
+              </Button>
+              <Button
+                variant="outlined"
+                startIcon={<AddIcon />}
+                onClick={() => setOpenDialog(true)}
+                size="small"
+                aria-label="إضافة تموين"
+                aria-hidden="false"
+                tabIndex={0}
+              >
+                إضافة تموين
+              </Button>
+            </Box>
+          </Grid>
+        </Grid>
+      </Paper>
+
+      {/* Content */}
+      <Grid container spacing={3}>
+        {/* Replenishment Settings */}
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Card>
+            <CardContent>
+              <Typography variant="h6" gutterBottom>
+                إعدادات إعادة التموين
+              </Typography>
+              <Divider sx={{ mb: 2 }} />
+
+              <Grid container spacing={2}>
+                <Grid size={{ xs: 12 }}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>حالة إعادة التموين</InputLabel>
+                    <Select
+                      value={formData.replenishmentStatus}
+                      label="حالة إعادة التموين"
+                      onChange={(e) =>
+                        setFormData({ ...formData, replenishmentStatus: e.target.value })
+                      }
+                      aria-label="حالة إعادة التموين"
+                    >
+                      <MenuItem value="pending">في الانتظار</MenuItem>
+                      <MenuItem value="in-progress">قيد التقدم</MenuItem>
+                      <MenuItem value="completed">مكتمل</MenuItem>
+                      <MenuItem value="cancelled">ملغي</MenuItem>
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="تاريخ إعادة التموين"
+                    type="date"
+                    value={formData.replenishmentDate}
+                    onChange={(e) =>
+                      setFormData({ ...formData, replenishmentDate: e.target.value })
+                    }
+                    size="small"
+                    InputLabelProps={{ shrink: true }}
+                    aria-label="تاريخ إعادة التموين"
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        checked={formData.isActive}
+                        onChange={(e) => setFormData({ ...formData, isActive: e.target.checked })}
+                      />
+                    }
+                    label="إعادة التموين نشطة"
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>مصدر إعادة التموين</InputLabel>
+                    <Select
+                      value={formData.replenishmentSource}
+                      label="مصدر إعادة التموين"
+                      onChange={(e) =>
+                        setFormData({ ...formData, replenishmentSource: e.target.value })
+                      }
+                      aria-label="مصدر إعادة التموين"
+                    >
+                      {sources.map((source) => (
+                        <MenuItem key={source} value={source}>
+                          {source}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>المستودع</InputLabel>
+                    <Select
+                      value={formData.warehouse}
+                      label="المستودع"
+                      onChange={(e) => setFormData({ ...formData, warehouse: e.target.value })}
+                      aria-label="المستودع"
+                    >
+                      {warehouses.map((warehouse) => (
+                        <MenuItem key={warehouse} value={warehouse}>
+                          {warehouse}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <FormControl fullWidth size="small">
+                    <InputLabel>الأولوية</InputLabel>
+                    <Select
+                      value={formData.priority}
+                      label="الأولوية"
+                      onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                      aria-label="الأولوية"
+                    >
+                      {priorities.map((priority) => (
+                        <MenuItem key={priority} value={priority}>
+                          {priority}
+                        </MenuItem>
+                      ))}
+                    </Select>
+                  </FormControl>
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="التكلفة المتوقعة"
+                    type="number"
+                    value={formData.estimatedCost}
+                    onChange={(e) =>
+                      setFormData({ ...formData, estimatedCost: parseFloat(e.target.value) || 0 })
+                    }
+                    size="small"
+                    placeholder="أدخل التكلفة المتوقعة"
+                    aria-label="التكلفة المتوقعة"
+                  />
+                </Grid>
+                <Grid size={{ xs: 12 }}>
+                  <TextField
+                    fullWidth
+                    label="الوصف"
+                    value={formData.description}
+                    onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                    size="small"
+                    multiline
+                    rows={3}
+                    placeholder="وصف إعادة التموين..."
+                    aria-label="الوصف"
+                  />
+                </Grid>
+              </Grid>
+            </CardContent>
+          </Card>
+        </Grid>
+
+        {/* Replenishment Table */}
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Card sx={{ width: '100%', overflow: 'auto' }}>
+            <CardContent>
+              <Box
+                sx={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  mb: 2,
+                }}
+              >
+                <Typography variant="h6">قائمة إعادة التموين</Typography>
+                <Chip label={`${filteredData.length} تموين`} color="primary" size="small" />
+              </Box>
+              <Divider sx={{ mb: 2 }} />
+
+              {loading ? (
+                <Box sx={{ p: 2 }}>
+                  {[...Array(3)].map((_, index) => (
+                    <Skeleton key={index} height={60} sx={{ mb: 1 }} />
+                  ))}
+                </Box>
+              ) : (
+                <>
+                  <Table>
+                    <TableHead>
+                      <TableRow>
+                        <TableCell padding="checkbox">
+                          <Checkbox
+                            checked={selectedItems.length === filteredData.length}
+                            onChange={handleSelectAll}
+                          />
+                        </TableCell>
+                        <TableCell>رقم التموين</TableCell>
+                        <TableCell>العنوان</TableCell>
+                        <TableCell>المصدر</TableCell>
+                        <TableCell>الحالة</TableCell>
+                        <TableCell>الأولوية</TableCell>
+                        <TableCell>التكلفة</TableCell>
+                        <TableCell>الإجراءات</TableCell>
+                      </TableRow>
+                    </TableHead>
+                    <TableBody>
+                      {sortedData
+                        .slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage)
+                        .map((item) => (
+                          <TableRow key={item.id} hover>
+                            <TableCell padding="checkbox">
+                              <Checkbox
+                                checked={selectedItems.includes(item.id)}
+                                onChange={() => handleSelectItem(item.id)}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Box>
+                                <Typography variant="subtitle2" sx={{ fontWeight: 600 }}>
+                                  {item.replenishmentNumber}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary">
+                                  {item.items} عنصر
+                                </Typography>
+                              </Box>
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2" sx={{ maxWidth: 200 }}>
+                                {item.title}
+                              </Typography>
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2">{item.sourceName || item.source || 'غير محدد'}</Typography>
+                            </TableCell>
+                            <TableCell>
+                              <Chip
+                                label={statusLabels[item.status] || item.status}
+                                size="small"
+                                color={getStatusColor(item.status)}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Chip
+                                label={priorityLabels[item.priority] || item.priority}
+                                size="small"
+                                color={getPriorityColor(item.priority)}
+                              />
+                            </TableCell>
+                            <TableCell>
+                              <Typography variant="body2">
+                                ${item.totalCost.toLocaleString()}
+                              </Typography>
+                            </TableCell>
+                            <TableCell>
+                              <Stack direction="row" spacing={1}>
+                                <Tooltip title="عرض">
+                                  <IconButton size="small" onClick={() => handleView(item)}>
+                                    <ViewIcon />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="تعديل">
+                                  <IconButton size="small" onClick={() => handleEdit(item)}>
+                                    <EditIcon />
+                                  </IconButton>
+                                </Tooltip>
+                                <Tooltip title="حذف">
+                                  <IconButton
+                                    size="small"
+                                    color="error"
+                                    onClick={() => handleDelete(item)}
+                                  >
+                                    <DeleteIcon />
+                                  </IconButton>
+                                </Tooltip>
+                              </Stack>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                    </TableBody>
+                  </Table>
+                  <TablePagination
+                    rowsPerPageOptions={[5, 10, 25]}
+                    component="div"
+                    count={filteredData.length}
+                    rowsPerPage={rowsPerPage}
+                    page={page}
+                    onPageChange={handleChangePage}
+                    onRowsPerPageChange={handleChangeRowsPerPage}
+                  />
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </Grid>
+      </Grid>
+
+      {/* Add/Edit Dialog */}
+      <Dialog open={openDialog} onClose={() => setOpenDialog(false)} maxWidth="md" fullWidth>
+        <DialogTitle>{selectedReplenishment ? 'تعديل التموين' : 'إضافة تموين جديد'}</DialogTitle>
+        <DialogContent>
+          <Grid container spacing={2} sx={{ mt: 1 }}>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <FormControl fullWidth>
+                <InputLabel>المستودع</InputLabel>
+                <Select
+                  label="المستودع"
+                  value={formData.warehouseId}
+                  onChange={(e) => setFormData({ ...formData, warehouseId: e.target.value })}
+                >
+                  {warehouses.map((warehouse) => (
+                    <MenuItem key={warehouse.id} value={warehouse.id}>
+                      {warehouse.name || warehouse.code}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                fullWidth
+                label="معرف المصدر"
+                value={formData.sourceId}
+                onChange={(e) => setFormData({ ...formData, sourceId: e.target.value })}
+                placeholder="أدخل معرف المصدر"
+              />
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <FormControl fullWidth>
+                <InputLabel>الحالة</InputLabel>
+                <Select
+                  label="الحالة"
+                  value={formData.status}
+                  onChange={(e) => setFormData({ ...formData, status: e.target.value })}
+                >
+                  {statuses.map((status) => (
+                    <MenuItem key={status} value={status}>
+                      {statusLabels[status]}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <FormControl fullWidth>
+                <InputLabel>الأولوية</InputLabel>
+                <Select
+                  label="الأولوية"
+                  value={formData.priority}
+                  onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
+                >
+                  {priorities.map((priority) => (
+                    <MenuItem key={priority} value={priority}>
+                      {priorityLabels[priority]}
+                    </MenuItem>
+                  ))}
+                </Select>
+              </FormControl>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <TextField
+                fullWidth
+                label="التكلفة المتوقعة"
+                type="number"
+                value={formData.estimatedCost}
+                onChange={(e) => setFormData({ ...formData, estimatedCost: parseFloat(e.target.value) || 0 })}
+                placeholder="أدخل التكلفة المتوقعة"
+              />
+            </Grid>
+            <Grid size={{ xs: 12 }}>
+              <TextField
+                fullWidth
+                label="الوصف"
+                multiline
+                rows={3}
+                value={formData.description}
+                onChange={(e) => setFormData({ ...formData, description: e.target.value })}
+                placeholder="أدخل وصف التموين"
+              />
+            </Grid>
+          </Grid>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenDialog(false)}>إلغاء</Button>
+          <Button
+            variant="contained"
+            onClick={handleSave}
+            disabled={loading}
+            startIcon={<SaveIcon />}
+          >
+            {loading ? 'جاري الحفظ...' : 'حفظ'}
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* View Dialog */}
+      <Dialog
+        open={openViewDialog}
+        onClose={() => setOpenViewDialog(false)}
+        maxWidth="sm"
+        fullWidth
+      >
+        <DialogTitle>تفاصيل التموين</DialogTitle>
+        <DialogContent>
+          {selectedReplenishment && (
+            <Grid container spacing={2} sx={{ mt: 1 }}>
+              <Grid size={{ xs: 12 }}>
+                <Typography variant="h6" sx={{ mb: 2 }}>
+                  {selectedReplenishment.title}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  رقم التموين: {selectedReplenishment.replenishmentNumber}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  المصدر: {selectedReplenishment.source}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  المستودع: {selectedReplenishment.warehouse}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  الحالة: {selectedReplenishment.status}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  الأولوية: {selectedReplenishment.priority}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  العناصر: {selectedReplenishment.items}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  التكلفة: ${selectedReplenishment.totalCost.toLocaleString()}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  أنشأه: {selectedReplenishment.createdBy}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  تاريخ الإنشاء: {selectedReplenishment.createdAt}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12, md: 6 }}>
+                <Typography variant="body2" color="text.secondary">
+                  تاريخ الإكمال: {selectedReplenishment.completedAt || 'لم يكتمل بعد'}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <Typography variant="body2" color="text.secondary">
+                  الوصف: {selectedReplenishment.description}
+                </Typography>
+              </Grid>
+              <Grid size={{ xs: 12 }}>
+                <Typography variant="body2" color="text.secondary">
+                  الملاحظات: {selectedReplenishment.notes}
+                </Typography>
+              </Grid>
+            </Grid>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenViewDialog(false)}>إغلاق</Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={openDeleteDialog} onClose={() => setOpenDeleteDialog(false)}>
+        <DialogTitle>تأكيد الحذف</DialogTitle>
+        <DialogContent>
+          <Typography>
+            هل أنت متأكد من حذف التموين "{selectedReplenishment?.title}"؟ هذا الإجراء لا يمكن
+            التراجع عنه.
+          </Typography>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setOpenDeleteDialog(false)}>إلغاء</Button>
+          <Button onClick={handleDeleteConfirm} color="error" variant="contained">
+            حذف
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Snackbar */}
+      <Snackbar
+        open={snackbar.open}
+        autoHideDuration={6000}
+        onClose={() => setSnackbar({ ...snackbar, open: false })}
+      >
+        <Alert
+          onClose={() => setSnackbar({ ...snackbar, open: false })}
+          severity={snackbar.severity}
+        >
+          {snackbar.message}
+        </Alert>
+      </Snackbar>
+    </Box>
+  );
+};
+
+export default Replenishment;

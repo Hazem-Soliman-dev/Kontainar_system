@@ -1,0 +1,85 @@
+// Prisma Schema for Hub System
+// Database: MySQL for central user management and subscription tracking
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+// User accounts in Hub system
+model User {
+  id                String    @id @default(uuid())
+  email             String    @unique
+  passwordHash      String    @map("password_hash")
+  fullName          String    @map("full_name")
+  phone             String    @unique
+  role              Role
+  businessName      String    @map("business_name")
+  businessType      String    @map("business_type")
+  isMainStoreAdmin  Boolean   @default(false) @map("is_main_store_admin")
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
+  
+  subscription      Subscription?
+  
+  @@map("users")
+}
+
+// Subscription management
+model Subscription {
+  id              String    @id @default(uuid())
+  userId          String    @unique @map("user_id")
+  plan            Plan
+  status          Status
+  trialStartedAt  DateTime? @map("trial_started_at")
+  trialEndsAt     DateTime? @map("trial_ends_at")
+  trialIpAddress  String?   @map("trial_ip_address") // IP used when trial was started
+  activatedAt     DateTime? @map("activated_at")
+  canceledAt      DateTime? @map("canceled_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+  
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+  @@index([status])
+  @@map("subscriptions")
+}
+
+// IP Trial History - tracks IPs that have used free trials
+model IpTrialHistory {
+  id          String   @id @default(uuid())
+  ipAddress   String   @map("ip_address")
+  plan        Plan
+  userId      String   @map("user_id") // User who used this IP for trial
+  userAgent   String?  @map("user_agent") // Browser fingerprint hint
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@unique([ipAddress, plan]) // Each IP can only trial each plan once
+  @@index([ipAddress])
+  @@map("ip_trial_history")
+}
+
+// Enums
+
+enum Role {
+  supplier
+  trader
+}
+
+enum Plan {
+  free
+  supplier
+  trader
+}
+
+enum Status {
+  trial
+  active
+  expired
+  canceled
+}
+

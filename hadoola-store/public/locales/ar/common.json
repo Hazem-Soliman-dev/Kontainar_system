@@ -1,0 +1,121 @@
+{
+  "home": "الرئيسية",
+  "shop": "المتجر",
+  "pages": "الصفحات",
+  "blog": "المدونة",
+  "buy_now": "اشتري الآن",
+  "search": "بحث",
+  "account": "حسابي",
+  "wishlist": "المفضلة",
+  "cart": "عربة التسوق",
+  "compare": "مقارنة",
+  "all_categories": "جميع الفئات",
+  "best_seller": "الأكثر مبيعاً",
+  "new_arrivals": "وصل حديثاً",
+  "on_sale": "تخفيضات",
+  "shop_now": "تسوق الآن",
+  "subscribe": "اشترك",
+  "follow_us": "تابعنا",
+  "quick_view": "نظرة سريعة",
+  "quick_add": "إضافة سريعة",
+  "add_to_cart": "أضف إلى السلة",
+  "add_to_wishlist": "أضف إلى المفضلة",
+  "add_to_compare": "أضف للمقارنة",
+  "view_cart": "عرض السلة",
+  "checkout": "إتمام الشراء",
+  "login": "تسجيل الدخول",
+  "register": "تسجيل جديد",
+  "logout": "تسجيل الخروج",
+  "my_account": "حسابي",
+  "language": "اللغة",
+  "english": "الإنجليزية",
+  "arabic": "العربية",
+  "topbar": {
+    "spring_sale": "تخفيضات أزياء الربيع",
+    "summer_sale": "خصم تخفيضات الصيف 70%",
+    "wardrobe_refresh": "حان الوقت لتجديد خزانة ملابسك.",
+    "shop_now": "تسوق الآن"
+  },
+  "hero": {
+    "slides": {
+      "0": {
+        "heading": "أناقة",
+        "description": "من الكاجوال إلى الرسمي، نحن نغطيك",
+        "button": "تسوق المجموعة"
+      },
+      "1": {
+        "heading": "بوتيك",
+        "description": "من الكاجوال إلى الرسمي، نحن نغطيك",
+        "button": "تسوق المجموعة"
+      },
+      "2": {
+        "heading": "فخامة",
+        "description": "من الكاجوال إلى الرسمي، نحن نغطيك",
+        "button": "تسوق المجموعة"
+      }
+    }
+  },
+  "categories": {
+    "shop_all": "تسوق الكل"
+  },
+  "products": {
+    "title": "مفضلات Kontainar",
+    "subtitle": "جميلة وظيفياً. مصممة بهدف. مصنوعة بوعي."
+  },
+  "testimonials": {
+    "title": "عملاء سعداء",
+    "subtitle": "استمع لما يقولونه عنا"
+  },
+  "brands": {
+    "title": "علاماتنا التجارية"
+  },
+  "shopgram": {
+    "title": "معرض التسوق",
+    "subtitle": "ألهم ودع نفسك تلهم، من موضة فريدة إلى أخرى."
+  },
+  "features": {
+    "free_shipping": {
+      "title": "شحن مجاني",
+      "description": "شحن مجاني للطلبات فوق 120 دولار"
+    },
+    "flexible_payment": {
+      "title": "دفع مرن",
+      "description": "ادفع ببطاقات ائتمان متعددة"
+    },
+    "day_returns": {
+      "title": "إرجاع خلال 14 يوم",
+      "description": "خلال 30 يوماً للاستبدال"
+    },
+    "support": {
+      "title": "دعم مميز",
+      "description": "دعم فني مميز ومتميز"
+    }
+  },
+  "footer": {
+    "address": "العنوان: 1234 شارع الموضة، جناح 567، <br /> نيويورك، نيويورك 10001",
+    "email": "البريد الإلكتروني:",
+    "phone": "الهاتف:",
+    "get_direction": "احصل على الاتجاهات",
+    "help": "مساعدة",
+    "about_us": "معلومات عنا",
+    "sign_up": "اشترك في البريد الإلكتروني",
+    "sign_up_desc": "اشترك للحصول على أحدث الوصولات، المبيعات، المحتوى الحصري، الأحداث والمزيد!",
+    "subscribe": "اشترك",
+    "rights_reserved": "© {{year}} متجر Kontainar. جميع الحقوق محفوظة",
+    "links": {
+      "Privacy Policy": "سياسة الخصوصية",
+      "Returns + Exchanges": "الإرجاع والاستبدال",
+      "Shipping": "الشحن",
+      "Terms & Conditions": "الشروط والأحكام",
+      "FAQ's": "الأسئلة الشائعة",
+      "Compare": "مقارنة",
+      "My Wishlist": "قائمة رغباتي",
+      "Our Story": "قصتنا",
+      "Visit Our Store": "قم بزيارة متجرنا",
+      "Contact Us": "اتصل بنا",
+      "About Us": "معلومات عنا",
+      "Account": "الحساب"
+    }
+  }
+}
+
