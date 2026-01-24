@@ -33,16 +33,21 @@ CREATE TABLE IF NOT EXISTS products (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   INDEX idx_products_price (price),
-  INDEX idx_products_brand (brand)
+  INDEX idx_products_brand (brand),
+  UNIQUE INDEX idx_products_sku (sku)
 );
 
 -- Product Mapping (For ERP Sync)
 CREATE TABLE IF NOT EXISTS product_mapping (
   id BIGINT AUTO_INCREMENT PRIMARY KEY,
   erp_product_id VARCHAR(128) NOT NULL,
+  product_id BIGINT,
   local_sku VARCHAR(128) NOT NULL,
   last_synced TIMESTAMP NULL,
-  UNIQUE(erp_product_id)
+  UNIQUE(erp_product_id),
+  INDEX idx_product_mapping_sku (local_sku),
+  INDEX idx_product_mapping_product (product_id),
+  FOREIGN KEY (product_id) REFERENCES products(id) ON DELETE SET NULL
 );
 
 -- Categories table

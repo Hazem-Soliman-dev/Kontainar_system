@@ -376,6 +376,9 @@ Route::middleware('auth:sanctum')->group(function () {
     // Supplier Platform Routes (Supplier role - for managing their own catalog)
     // ==========================================================================
     Route::prefix('v1/supplier')->middleware('role:supplier,admin')->group(function () {
+        // Supplier's own dashboard
+        Route::get('dashboard-stats', [DashboardController::class, 'getMySupplierStats']);
+
         // Supplier's own products
         Route::get('products/stats', [SupplierProductController::class, 'stats']);
         Route::apiResource('products', SupplierProductController::class);

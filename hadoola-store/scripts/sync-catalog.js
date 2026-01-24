@@ -61,84 +61,59 @@ async function syncCatalog() {
 }
 
 async function upsertProduct(item) {
-  // 1. Upsert into Products
-  // We map text fields. Images might need handling (download or link).
-  // For MVP, we link.
-
-  const productName = item.name.en || item.name.ar; // Fallback
-  const productDesc = item.description.en || item.description.ar;
+  // Atomic upsert using INSERT ON DUPLICATE KEY UPDATE
+  // This prevents race conditions when running concurrent syncs
   
-  // Check if product exists via mapping
-  const mapping = await query(
-    'SELECT * FROM product_mapping WHERE erp_product_id = ?', 
-    [item.erp_product_id]
+  // 1. Upsert Product using SKU as unique key
+  const productResult = await query(
+    `INSERT INTO products (
+      title_en, title_ar, description_en, description_ar,
+      price, stock, img_src, sku, is_available, created_at, updated_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, NOW(), NOW())
+    ON DUPLICATE KEY UPDATE
+      title_en = VALUES(title_en),
+      title_ar = VALUES(title_ar),
+      description_en = VALUES(description_en),
+      description_ar = VALUES(description_ar),
+      price = VALUES(price),
+      stock = VALUES(stock),
+      img_src = VALUES(img_src),
+      updated_at = NOW()`,
+    [
+      item.name.en || '', 
+      item.name.ar || '', 
+      item.description.en || '', 
+      item.description.ar || '',
+      item.price, 
+      item.stock, 
+      item.image, 
+      item.sku
+    ]
   );
-  
-  let localProductId = null;
 
-  if (mapping.length > 0) {
-    // Update existing
-    localProductId = mapping[0].id; // Wait, mapping uses mapped IDs? No, usually mapping links ERP ID to LOCAL ID.
-    // My schema for product_mapping has id, erp_product_id, local_sku. 
-    // It actually lacks 'product_id' FK to products table! 
-    // Wait, let me check schema.sql again in memory or implicitly.
-    // The previous schema I wrote:
-    // CREATE TABLE IF NOT EXISTS product_mapping (
-    //   id BIGINT AUTO_INCREMENT PRIMARY KEY,
-    //   erp_product_id VARCHAR(128) NOT NULL,
-    //   local_sku VARCHAR(128) NOT NULL,
-    //   last_synced TIMESTAMP NULL,
-    //   UNIQUE(erp_product_id)
-    // );
-    // It just maps ID to SKU. So we find product by SKU in products table.
-    
-    // Let's assume SKU is unique locally too.
-  }
-
-  // Upsert Product Logic
-  // We use SKU as the join key if mapping isn't strict yet, or we assume SKU 'SKU100' is same.
-  const existingProduct = await query('SELECT id FROM products WHERE sku = ?', [item.sku]);
-
-  if (existingProduct.length > 0) {
-    // UPDATE
-    await query(
-      `UPDATE products SET 
-        title_en = ?, title_ar = ?, description_en = ?, description_ar = ?,
-        price = ?, stock = ?, img_src = ?, updated_at = NOW()
-       WHERE sku = ?`,
-      [
-        item.name.en, item.name.ar, item.description.en, item.description.ar,
-        item.price, item.stock, item.image, item.sku
-      ]
-    );
-    localProductId = existingProduct[0].id;
+  // Get the product ID (either from insert or existing)
+  let localProductId;
+  if (productResult.insertId && productResult.insertId > 0) {
+    // New insert
+    localProductId = productResult.insertId;
   } else {
-    // INSERT
-    const result = await query(
-      `INSERT INTO products (
-        title_en, title_ar, description_en, description_ar,
-        price, stock, img_src, sku, is_available
-       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1)`,
-      [
-        item.name.en, item.name.ar, item.description.en, item.description.ar,
-        item.price, item.stock, item.image, item.sku
-      ]
-    );
-    localProductId = result.insertId;
+    // Was an update, need to fetch the ID
+    const existingProduct = await query('SELECT id FROM products WHERE sku = ?', [item.sku]);
+    localProductId = existingProduct[0]?.id;
   }
 
-  // Update Mapping
-  if (mapping.length === 0) {
-     await query(
-       'INSERT INTO product_mapping (erp_product_id, local_sku, last_synced) VALUES (?, ?, NOW())',
-       [item.erp_product_id, item.sku]
-     );
-  } else {
-     await query(
-       'UPDATE product_mapping SET last_synced = NOW() WHERE erp_product_id = ?',
-       [item.erp_product_id]
-     );
-  }
+  // 2. Upsert Mapping - atomic insert with product_id FK
+  await query(
+    `INSERT INTO product_mapping (erp_product_id, product_id, local_sku, last_synced)
+     VALUES (?, ?, ?, NOW())
+     ON DUPLICATE KEY UPDATE
+       product_id = VALUES(product_id),
+       local_sku = VALUES(local_sku),
+       last_synced = NOW()`,
+    [item.erp_product_id, localProductId, item.sku]
+  );
+
+  return localProductId;
 }
 
 syncCatalog();

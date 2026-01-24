@@ -43,13 +43,9 @@ class OrderController extends Controller
             'metadata.local_order_id' => 'required',
         ]);
 
-        // 3. Idempotency Check
-        // Check if order already exists with this idempotency key and tenant
-        // Assuming we store idempotency_key in orders table or a separate log. 
-        // For MVP, we'll check distinct 'external_id' if we map it to local_order_id.
-        
+        // 3. Idempotency Check - using dedicated indexed column
         $existingOrder = Order::where('sub_store_id', $subStore->id)
-            ->where('notes', 'LIKE', '%Idempotency Key: ' . $validated['idempotency_key'] . '%') // Temporary storage
+            ->where('idempotency_key', $validated['idempotency_key'])
             ->first();
 
         if ($existingOrder) {
@@ -74,8 +70,41 @@ class OrderController extends Controller
             $order->subtotal = $validated['total'];
             $order->total_amount = $validated['total'];
             $order->status = 'pending';
-            $order->notes = "Local Order ID: " . $validated['metadata']['local_order_id'] . "\nIdempotency Key: " . $validated['idempotency_key'];
+            $order->idempotency_key = $validated['idempotency_key'];
+            $order->notes = "Local Order ID: " . $validated['metadata']['local_order_id'];
+            
+            // Link Supplier from products (using first item's supplier for simplicity)
+            $firstItem = $validated['items'][0] ?? null;
+            if ($firstItem && !empty($firstItem['erp_product_id'])) {
+                $product = \App\Models\Product::find($firstItem['erp_product_id']);
+                if ($product) {
+                    $order->supplier_id = $product->supplier_id;
+                }
+            }
+            
             $order->save();
+
+            // Create OrderItems and Deduct Stock
+            foreach ($validated['items'] as $item) {
+                $productId = $item['erp_product_id'] ?? null;
+                $product = $productId ? \App\Models\Product::find($productId) : null;
+                
+                // 1. Create Relational Order Item
+                \App\Models\OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $productId,
+                    'supplier_id' => $product ? $product->supplier_id : null,
+                    'product_name' => $product ? ($product->name['en'] ?? 'Product') : 'Unknown',
+                    'quantity' => $item['qty'],
+                    'price' => $item['price'],
+                    'total' => $item['qty'] * $item['price'],
+                ]);
+
+                // 2. Deduct Stock
+                if ($product) {
+                    $product->decrement('stock', $item['qty']);
+                }
+            }
 
             DB::commit();
 

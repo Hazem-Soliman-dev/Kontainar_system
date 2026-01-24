@@ -54,13 +54,8 @@ class OrderController extends Controller
         }
 
         // Get orders that contain products imported from this supplier
-        $query = Order::whereHas('items', function ($q) use ($supplier) {
-            $q->whereHas('product', function ($pq) use ($supplier) {
-                $pq->whereHas('supplierProduct', function ($sq) use ($supplier) {
-                    $sq->where('supplier_id', $supplier->id);
-                });
-            });
-        })->with(['items.product.supplierProduct', 'subStore']);
+        $query = Order::where('supplier_id', $supplier->id)
+            ->with(['orderItems.product', 'subStore']);
 
         // Filter by status
         if ($request->has('status') && $request->status !== 'all') {
@@ -80,10 +75,8 @@ class OrderController extends Controller
 
         // Transform orders to only show supplier's items
         $transformedOrders = $orders->getCollection()->map(function ($order) use ($supplier) {
-            $supplierItems = $order->items->filter(function ($item) use ($supplier) {
-                return $item->product && 
-                       $item->product->supplierProduct && 
-                       $item->product->supplierProduct->supplier_id == $supplier->id;
+            $supplierItems = $order->orderItems->filter(function ($item) use ($supplier) {
+                return $item->supplier_id == $supplier->id;
             });
 
             return [
@@ -132,23 +125,16 @@ class OrderController extends Controller
             return response()->json(['message' => 'Supplier not found'], 404);
         }
 
-        $order = Order::whereHas('items', function ($q) use ($supplier) {
-            $q->whereHas('product', function ($pq) use ($supplier) {
-                $pq->whereHas('supplierProduct', function ($sq) use ($supplier) {
-                    $sq->where('supplier_id', $supplier->id);
-                });
-            });
-        })->with(['items.product.supplierProduct', 'subStore'])->find($id);
+        $order = Order::where('supplier_id', $supplier->id)
+            ->with(['orderItems.product', 'subStore'])->find($id);
 
         if (!$order) {
             return response()->json(['message' => 'Order not found'], 404);
         }
 
         // Filter to only supplier's items
-        $supplierItems = $order->items->filter(function ($item) use ($supplier) {
-            return $item->product && 
-                   $item->product->supplierProduct && 
-                   $item->product->supplierProduct->supplier_id == $supplier->id;
+        $supplierItems = $order->orderItems->filter(function ($item) use ($supplier) {
+            return $item->supplier_id == $supplier->id;
         });
 
         return response()->json([
@@ -177,13 +163,7 @@ class OrderController extends Controller
             return response()->json(['message' => 'Supplier not found'], 404);
         }
 
-        $baseQuery = Order::whereHas('items', function ($q) use ($supplier) {
-            $q->whereHas('product', function ($pq) use ($supplier) {
-                $pq->whereHas('supplierProduct', function ($sq) use ($supplier) {
-                    $sq->where('supplier_id', $supplier->id);
-                });
-            });
-        });
+        $baseQuery = Order::where('supplier_id', $supplier->id);
 
         return response()->json([
             'success' => true,

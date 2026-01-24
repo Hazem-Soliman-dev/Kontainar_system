@@ -12,6 +12,7 @@ class Product extends Model
     use SoftDeletes;
 
     protected $fillable = [
+        'supplier_id',
         'supplier_product_id',
         'imported_by',
         'imported_at',

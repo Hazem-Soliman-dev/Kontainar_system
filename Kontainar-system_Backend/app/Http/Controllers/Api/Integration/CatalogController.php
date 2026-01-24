@@ -43,7 +43,7 @@ class CatalogController extends Controller
             $q->select('id', 'name', 'description', 'sku', 'branch_price', 'stock', 'updated_at', 'main_image');
         }])
         ->where('sub_store_id', $subStore->id)
-        ->where('status', 'published'); // Assuming there's a status
+        ->where('status', 'published'); // Match DB schema
 
         // Filter by 'since' timestamp for delta sync
         if ($request->has('since')) {

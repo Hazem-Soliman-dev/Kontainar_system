@@ -56,9 +56,9 @@ class DashboardController extends Controller
 
             // Get top selling products
             $topProducts = Product::where('supplier_id', $supplierId)
-                ->orderBy('sales_count', 'desc')
+                ->orderBy('created_at', 'desc')
                 ->take(5)
-                ->get(['id', 'name', 'name_en', 'price', 'sales_count', 'stock']);
+                ->get(['id', 'name', 'wholesale_price as price', 'stock']);
 
             // Get recent orders
             $recentOrders = Order::where('supplier_id', $supplierId)
@@ -198,8 +198,18 @@ class DashboardController extends Controller
             ], 403);
         }
 
-        // For now, return the user's first supplier or create one
-        // In a real app, you'd have a suppliers table linked to users
-        return $this->getSupplierStats($request, $user->id);
+        // Resolve Supplier
+        $supplier = \App\Models\Supplier::where('hub_user_id', $user->hub_user_id)
+            ->orWhere('user_id', $user->id)
+            ->first();
+
+        if (!$supplier) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Supplier profile not found for this user',
+            ], 404);
+        }
+
+        return $this->getSupplierStats($request, $supplier->id);
     }
 }

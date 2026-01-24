@@ -13,6 +13,7 @@ class Order extends Model
     protected $fillable = [
         'order_number',
         'sub_store_id',
+        'supplier_id',
         'customer_id',
         'customer',
         'items',
@@ -33,6 +34,7 @@ class Order extends Model
         'shipped_at',
         'delivered_at',
         'notes',
+        'idempotency_key',
     ];
 
     protected $casts = [
@@ -63,5 +65,10 @@ class Order extends Model
     public function coupon(): BelongsTo
     {
         return $this->belongsTo(Coupon::class);
+    }
+
+    public function orderItems(): \Illuminate\Database\Eloquent\Relations\HasMany
+    {
+        return $this->hasMany(OrderItem::class);
     }
 }

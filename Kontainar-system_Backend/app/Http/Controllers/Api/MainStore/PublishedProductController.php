@@ -5,8 +5,11 @@ namespace App\Http\Controllers\Api\MainStore;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Models\PublishedProduct;
+use App\Models\SubStore;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Illuminate\Support\Facades\DB;
 
 class PublishedProductController extends Controller
 {
@@ -89,10 +92,44 @@ class PublishedProductController extends Controller
 
     /**
      * Store a newly created resource in storage.
+     * Publishes a product to one or more sub-stores.
      */
     public function store(Request $request)
     {
-        //
+        $validated = $request->validate([
+            'product_id' => 'required|exists:products,id',
+            'sub_store_id' => 'required|exists:sub_stores,id',
+            'main_store_price' => 'nullable|numeric|min:0',
+            'status' => 'nullable|string|in:published,unpublished',
+        ]);
+
+        // Check if already published
+        $existing = PublishedProduct::where('product_id', $validated['product_id'])
+            ->where('sub_store_id', $validated['sub_store_id'])
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'success' => false,
+                'message' => 'هذا المنتج منشور بالفعل لهذا المتجر',
+            ], 422);
+        }
+
+        $product = Product::findOrFail($validated['product_id']);
+
+        $published = PublishedProduct::create([
+            'product_id' => $validated['product_id'],
+            'sub_store_id' => $validated['sub_store_id'],
+            'main_store_price' => $validated['main_store_price'] ?? $product->price,
+            'status' => $validated['status'] ?? 'published',
+            'published_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم نشر المنتج بنجاح',
+            'data' => $published,
+        ], 201);
     }
 
     /**
@@ -142,15 +179,120 @@ class PublishedProductController extends Controller
      */
     public function update(Request $request, string $id)
     {
-        //
+        $published = PublishedProduct::findOrFail($id);
+
+        $validated = $request->validate([
+            'main_store_price' => 'nullable|numeric|min:0',
+            'status' => 'nullable|string|in:published,unpublished',
+        ]);
+
+        $published->update($validated);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم تحديث المنتج المنشور بنجاح',
+            'data' => $published->fresh(),
+        ]);
     }
 
     /**
-     * Remove the specified resource from storage.
+     * Remove the specified resource from storage (unpublish).
      */
     public function destroy(string $id)
     {
-        //
+        $published = PublishedProduct::findOrFail($id);
+        $published->update([
+            'status' => 'unpublished',
+            'unpublished_at' => now(),
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'تم إلغاء نشر المنتج بنجاح',
+        ]);
+    }
+
+    /**
+     * Bulk publish products to a sub-store.
+     */
+    public function bulkPublish(Request $request)
+    {
+        $validated = $request->validate([
+            'product_ids' => 'required|array|min:1',
+            'product_ids.*' => 'exists:products,id',
+            'sub_store_id' => 'required|exists:sub_stores,id',
+            'status' => 'nullable|string|in:published,unpublished',
+        ]);
+
+        $subStoreId = $validated['sub_store_id'];
+        $status = $validated['status'] ?? 'published';
+        $created = 0;
+        $skipped = 0;
+
+        DB::beginTransaction();
+        try {
+            foreach ($validated['product_ids'] as $productId) {
+                $existing = PublishedProduct::where('product_id', $productId)
+                    ->where('sub_store_id', $subStoreId)
+                    ->first();
+
+                if ($existing) {
+                    $skipped++;
+                    continue;
+                }
+
+                $product = Product::find($productId);
+                if (!$product) continue;
+
+                PublishedProduct::create([
+                    'product_id' => $productId,
+                    'sub_store_id' => $subStoreId,
+                    'main_store_price' => $product->price,
+                    'status' => $status,
+                    'published_at' => now(),
+                ]);
+                $created++;
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => "تم نشر {$created} منتج، تم تخطي {$skipped} (منشورة مسبقاً)",
+                'data' => [
+                    'created' => $created,
+                    'skipped' => $skipped,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'حدث خطأ أثناء نشر المنتجات',
+            ], 500);
+        }
+    }
+
+    /**
+     * Get products published to a specific sub-store.
+     */
+    public function byStore(Request $request, $storeId)
+    {
+        $subStore = SubStore::findOrFail($storeId);
+
+        $query = PublishedProduct::with(['product.brand', 'product.mainCategory'])
+            ->where('sub_store_id', $storeId);
+
+        if ($request->has('status')) {
+            $query->where('status', $request->status);
+        }
+
+        $products = $query->paginate($request->per_page ?? 15);
+
+        return response()->json([
+            'success' => true,
+            'data' => $products,
+        ]);
     }
 
     /**

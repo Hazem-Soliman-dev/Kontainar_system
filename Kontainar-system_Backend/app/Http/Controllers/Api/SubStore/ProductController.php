@@ -25,7 +25,7 @@ class ProductController extends Controller
         
         $query = $subStore->publishedProducts()
             ->with(['product.brand', 'product.storeType', 'product.mainCategory']) // Eager load relationships
-            ->where('status', 'active')
+            ->where('status', 'published')
             ->whereHas('product', function($q) {
                 $q->where('enabled', true);
             });
